@@ -42,6 +42,7 @@ export class Ignore implements IgnoreLike {
       noext,
       noglobstar,
       platform = defaultPlatform,
+      braceExpandMax = 10_000,
     }: GlobWalkerOpts,
   ) {
     this.relative = []
@@ -50,6 +51,7 @@ export class Ignore implements IgnoreLike {
     this.absoluteChildren = []
     this.platform = platform
     this.mmopts = {
+      braceExpandMax,
       dot: true,
       nobrace,
       nocase,

@@ -19,6 +19,7 @@ import { Processor } from './processor.js'
 export interface GlobWalkerOpts {
   absolute?: boolean
   allowWindowsEscape?: boolean
+  braceExpandMax?: number
   cwd?: string | URL
   dot?: boolean
   dotRelative?: boolean
