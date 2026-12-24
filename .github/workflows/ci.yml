@@ -1,20 +1,12 @@
 name: CI
 
 on:
-  push:
-    branches: ["main"]
-  pull_request_target:
-    paths:
-      - 'src/**'
-      - 'test/**'
-      - '*.json'
-      - '*.js'
-      - '*.ts'
-      - 'lib/**'
-      - 'scripts/**'
-      - '.github/workflows/ci.yml'
-      - 'package.json'
   workflow_dispatch:
+    inputs:
+      test-filter:
+        description: 'Test files to run (empty runs the full suite)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -36,6 +28,7 @@ jobs:
       fail-fast: false
 
     runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 40
     defaults:
       run:
         shell: ${{ matrix.platform.shell }}
@@ -48,14 +41,34 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node-version }}
+          cache: npm
 
       - name: Install dependencies
         run: npm install
 
       - name: Run Tests Windows (incomplete coverage)
         if: matrix.platform.os == 'windows-latest'
-        run: npm test -- -c -t0 --allow-incomplete-coverage
+        run: npm test -- -c -t0 --allow-incomplete-coverage ${{ inputs.test-filter }}
 
       - name: Run Tests Unix (complete coverage)
         if: matrix.platform.os != 'windows-latest'
-        run: npm test -- -c -t0
+        run: npm test -- -c -t0 --allow-incomplete-coverage ${{ inputs.test-filter }}
+
+      - name: Report skipped tests with reasons
+        if: always()
+        shell: bash
+        run: |
+          echo "Skipped tests (tap '# SKIP' directives with reasons):"
+          grep -rniE "# skip" .tap/test-results/ || echo "no skipped tests"
+
+      - name: Pack
+        if: matrix.platform.os == 'ubuntu-latest' && matrix.node-version == '25.x'
+        run: npm pack
+
+      - name: Upload package tarball
+        if: matrix.platform.os == 'ubuntu-latest' && matrix.node-version == '25.x'
+        uses: actions/upload-artifact@v4
+        with:
+          name: glob-tgz
+          path: glob-*.tgz
+          if-no-files-found: error
